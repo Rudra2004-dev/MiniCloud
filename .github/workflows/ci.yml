@@ -12,6 +12,9 @@ jobs:
     name: Test and Lint
     runs-on: ubuntu-latest
 
+    env:
+      DATABASE_URL: postgresql+psycopg://minicloud:minicloud_dev_password@localhost:5432/minicloud
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
