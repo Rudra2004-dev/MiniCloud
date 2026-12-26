@@ -1,0 +1,27 @@
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: minicloud-postgres
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: minicloud
+      POSTGRES_PASSWORD: rudra@2004
+      POSTGRES_DB: minicloud
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - minicloud_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U minicloud -d minicloud"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  minicloud_postgres_data:
