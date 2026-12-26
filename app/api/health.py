@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.db.session import check_database
 
@@ -23,11 +24,11 @@ def readiness_check():
             "database": "connected",
         }
 
-    except Exception:
+    except SQLAlchemyError as err:
         raise HTTPException(
             status_code=503,
             detail={
                 "status": "not_ready",
                 "database": "disconnected",
             },
-        )
+        ) from err
