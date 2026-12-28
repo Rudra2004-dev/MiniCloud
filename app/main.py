@@ -1,20 +1,21 @@
 from fastapi import FastAPI
 
-from app.api.health import router
-from app.core.config import settings
+from app.api import auth, health, projects
 
 app = FastAPI(
-    title=settings.APP_NAME,
-    description="Self-hosted cloud application platform.",
-    version="0.1.0",
+    title="MiniCloud",
+    version="0.2.0",
 )
 
-app.include_router(router)
+
+app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(projects.router)
 
 
 @app.get("/")
 def root():
     return {
         "message": "Welcome to MiniCloud",
-        "version": "0.1.0",
+        "version": "0.2.0",
     }
