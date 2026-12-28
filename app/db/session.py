@@ -25,7 +25,7 @@ def get_db() -> Generator[Session, None, None]:
     finally:
         db.close()
 
-        
+
 def check_database() -> None:
     """Check whether the database connection is working."""
     with engine.connect() as connection:
