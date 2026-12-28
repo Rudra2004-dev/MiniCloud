@@ -5,17 +5,16 @@ Revises: bdb65dda4743
 Create Date: 2026-12-28 14:36:38.200723
 
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = '6083dcffbf8f'
-down_revision: Union[str, Sequence[str], None] = 'bdb65dda4743'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = 'bdb65dda4743'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -41,7 +40,12 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_projects_id'), 'projects', ['id'], unique=False)
-    op.create_index(op.f('ix_projects_owner_id'), 'projects', ['owner_id'], unique=False)
+    op.create_index(
+    op.f("ix_projects_owner_id"),
+    "projects",
+    ["owner_id"],
+    unique=False,
+)
     # ### end Alembic commands ###
 
 
