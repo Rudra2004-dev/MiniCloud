@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api import auth, health, projects
+from app.api import auth, docker, health, projects
 
 app = FastAPI(
     title="MiniCloud",
@@ -11,6 +11,7 @@ app = FastAPI(
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(projects.router)
+app.include_router(docker.router)
 
 
 @app.get("/")

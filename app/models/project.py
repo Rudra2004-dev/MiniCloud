@@ -1,16 +1,14 @@
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import (
-    DateTime,
-    ForeignKey,
-    Integer,
-    String,
-    Text,
-)
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.deployment import Deployment
+
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -50,4 +48,10 @@ class Project(Base):
 
     owner: Mapped["User"] = relationship(
         back_populates="projects",
+    )
+
+    deployments: Mapped[list["Deployment"]] = relationship(
+        "Deployment",
+        back_populates="project",
+        cascade="all, delete-orphan",
     )
