@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import get_current_user
@@ -8,9 +9,11 @@ from app.models.project import Project
 from app.models.user import User
 from app.schemas.project import (
     ProjectCreate,
+    ProjectDomain,
     ProjectRead,
     ProjectUpdate,
 )
+from app.services.routing import is_reserved_domain
 
 router = APIRouter(
     prefix="/api/v1/projects",
@@ -143,3 +146,33 @@ def delete_project(
     db.commit()
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/{project_id}/domain", response_model=ProjectRead)
+def set_domain(
+    project_id: int,
+    data: ProjectDomain,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    project = get_project(project_id, db, current_user)
+
+    if data.domain and is_reserved_domain(data.domain):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="This domain is reserved by MiniCloud",
+        )
+
+    project.custom_domain = data.domain
+
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Domain is already in use",
+        ) from exc
+
+    db.refresh(project)
+    return project

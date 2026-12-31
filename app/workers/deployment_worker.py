@@ -6,10 +6,13 @@ from pathlib import Path
 
 from docker.errors import DockerException, NotFound
 from rq import get_current_job
+from sqlalchemy import select
 
+from app.core.config import settings
 from app.db.session import SessionLocal
 from app.models.deployment import Deployment
 from app.services.docker_service import docker_service
+from app.services.routing import detect_port, public_url, traefik_labels
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +64,31 @@ def _clone(repository_url: str, branch: str, destination: Path) -> None:
         raise RuntimeError(f"git clone failed: {exc.stderr.strip()}") from exc
 
 
+def _stop_older_deployments(deployment_id: int) -> None:
+    """Remove earlier containers of the same project, so only one serves traffic."""
+    with SessionLocal() as db:
+        current = db.get(Deployment, deployment_id)
+        older = db.scalars(
+            select(Deployment).where(
+                Deployment.project_id == current.project_id,
+                Deployment.id < deployment_id,
+                Deployment.status == "running",
+            )
+        ).all()
+
+        for deployment in older:
+            try:
+                _remove_container(f"minicloud-deployment-{deployment.id}")
+            except DockerException:
+                logger.exception("Could not stop deployment %s", deployment.id)
+                continue
+
+            deployment.status = "stopped"
+            deployment.url = None
+
+        db.commit()
+
+
 def process_deployment(deployment_id: int) -> dict[str, int | str]:
     """Clone, build, and start a deployment."""
 
@@ -76,6 +104,7 @@ def process_deployment(deployment_id: int) -> dict[str, int | str]:
 
         repository_url = deployment.repository_url
         branch = deployment.branch
+        custom_domain = deployment.project.custom_domain
 
         deployment.status = "processing"
         deployment.error_message = None
@@ -95,10 +124,15 @@ def process_deployment(deployment_id: int) -> dict[str, int | str]:
                 raise ValueError("Repository must contain a Dockerfile at its root.")
 
             logger.info("Building image %s", image_tag)
-            docker_service.build_image(str(build_path), image_tag)
+            image = docker_service.build_image(str(build_path), image_tag)
 
         _remove_container(container_name)
-        container = docker_service.create_container(image_tag, container_name)
+        container = docker_service.create_container(
+            image_tag,
+            container_name,
+            labels=traefik_labels(deployment_id, detect_port(image), custom_domain),
+            network=settings.APP_NETWORK,
+        )
         container = docker_service.start_container(container.id)
 
         # A container can start and then crash straight away.
@@ -114,6 +148,7 @@ def process_deployment(deployment_id: int) -> dict[str, int | str]:
             image=image_tag,
             container_id=container.id,
             status="running",
+            url=public_url(deployment_id),
             error_message=None,
         )
 
@@ -140,5 +175,7 @@ def process_deployment(deployment_id: int) -> dict[str, int | str]:
             return {"deployment_id": deployment_id, "status": "failed"}
 
         raise
+
+    _stop_older_deployments(deployment_id)
 
     return {"deployment_id": deployment_id, "status": "running"}

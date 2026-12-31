@@ -7,6 +7,12 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str
 
+    # Routing
+    APP_BASE_DOMAIN: str = "localhost:8088"
+    APP_NETWORK: str = "minicloud-apps"
+
+    APP_HTTPS: bool = False
+
     # Redis configuration
     REDIS_URL: str = "redis://localhost:6379/0"
     REDIS_QUEUE_NAME: str = "deployments"

@@ -65,6 +65,8 @@ class DockerService:
         self,
         image_tag: str,
         container_name: str,
+        labels: dict[str, str] | None = None,
+        network: str | None = None,
         resources: ContainerResourceConfig | None = None,
     ) -> Container:
         """Create a resource-limited container."""
@@ -79,6 +81,8 @@ class DockerService:
 
         self.client.images.get(image_tag)
 
+        options = {"network": network} if network else {}
+
         return self.client.containers.create(
             image=image_tag,
             name=container_name,
@@ -90,7 +94,8 @@ class DockerService:
             read_only=True,
             cap_drop=["ALL"],
             security_opt=["no-new-privileges:true"],
-            labels={"managed-by": "minicloud"},
+            labels={"managed-by": "minicloud", **(labels or {})},
+            **options,
         )
 
     def start_container(self, container_id: str) -> Container:

@@ -33,6 +33,13 @@ class Project(Base):
         nullable=True,
     )
 
+    custom_domain: Mapped[str | None] = mapped_column(
+        String(253),
+        nullable=True,
+        unique=True,
+        index=True,
+    )
+
     owner_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
