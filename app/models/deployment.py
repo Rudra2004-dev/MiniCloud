@@ -25,6 +25,17 @@ class Deployment(Base):
         index=True,
     )
 
+    repository_url: Mapped[str] = mapped_column(
+        String(2048),
+        nullable=False,
+    )
+
+    branch: Mapped[str] = mapped_column(
+        String(128),
+        default="main",
+        nullable=False,
+    )
+
     status: Mapped[str] = mapped_column(
         String(20),
         default="pending",

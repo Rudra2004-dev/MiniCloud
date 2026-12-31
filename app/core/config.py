@@ -7,6 +7,11 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str
 
+    # Redis configuration
+    REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_QUEUE_NAME: str = "deployments"
+    DEPLOYMENT_JOB_TIMEOUT_SECONDS: int = 900
+
     SECRET_KEY: str = "development-only-change-this-secret"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
