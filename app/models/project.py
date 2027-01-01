@@ -8,9 +8,7 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.deployment import Deployment
-
-
-if TYPE_CHECKING:
+    from app.models.environment_variable import EnvironmentVariable
     from app.models.user import User
 
 
@@ -59,6 +57,11 @@ class Project(Base):
 
     deployments: Mapped[list["Deployment"]] = relationship(
         "Deployment",
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
+
+    environment_variables: Mapped[list["EnvironmentVariable"]] = relationship(
         back_populates="project",
         cascade="all, delete-orphan",
     )

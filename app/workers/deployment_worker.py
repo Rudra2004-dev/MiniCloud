@@ -9,6 +9,7 @@ from rq import get_current_job
 from sqlalchemy import select
 
 from app.core.config import settings
+from app.core.encryption import decrypt
 from app.db.session import SessionLocal
 from app.models.deployment import Deployment
 from app.services.docker_service import docker_service
@@ -105,6 +106,10 @@ def process_deployment(deployment_id: int) -> dict[str, int | str]:
         repository_url = deployment.repository_url
         branch = deployment.branch
         custom_domain = deployment.project.custom_domain
+        variables = [
+            (variable.key, variable.encrypted_value)
+            for variable in deployment.project.environment_variables
+        ]
 
         deployment.status = "processing"
         deployment.error_message = None
@@ -126,12 +131,15 @@ def process_deployment(deployment_id: int) -> dict[str, int | str]:
             logger.info("Building image %s", image_tag)
             image = docker_service.build_image(str(build_path), image_tag)
 
+        environment = {key: decrypt(value) for key, value in variables}
+
         _remove_container(container_name)
         container = docker_service.create_container(
             image_tag,
             container_name,
             labels=traefik_labels(deployment_id, detect_port(image), custom_domain),
             network=settings.APP_NETWORK,
+            environment=environment,
         )
         container = docker_service.start_container(container.id)
 

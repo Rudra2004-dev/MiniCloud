@@ -65,9 +65,10 @@ class DockerService:
         self,
         image_tag: str,
         container_name: str,
+        resources: ContainerResourceConfig | None = None,
         labels: dict[str, str] | None = None,
         network: str | None = None,
-        resources: ContainerResourceConfig | None = None,
+        environment: dict[str, str] | None = None,
     ) -> Container:
         """Create a resource-limited container."""
 
@@ -81,7 +82,13 @@ class DockerService:
 
         self.client.images.get(image_tag)
 
-        options = {"network": network} if network else {}
+        options = {}
+
+        if network:
+            options["network"] = network
+
+        if environment:
+            options["environment"] = environment
 
         return self.client.containers.create(
             image=image_tag,

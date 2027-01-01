@@ -1,3 +1,4 @@
+from docker.errors import DockerException, NotFound
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -13,6 +14,7 @@ from app.schemas.project import (
     ProjectRead,
     ProjectUpdate,
 )
+from app.services.docker_service import docker_service
 from app.services.routing import is_reserved_domain
 
 router = APIRouter(
@@ -96,18 +98,7 @@ def update_project(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    project = db.scalar(
-        select(Project).where(
-            Project.id == project_id,
-            Project.owner_id == current_user.id,
-        )
-    )
-
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
+    project = get_project(project_id, db, current_user)
 
     update_data = project_data.model_dump(exclude_unset=True)
 
@@ -129,18 +120,22 @@ def delete_project(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    project = db.scalar(
-        select(Project).where(
-            Project.id == project_id,
-            Project.owner_id == current_user.id,
-        )
-    )
+    project = get_project(project_id, db, current_user)
 
-    if project is None:
+    try:
+        for deployment in project.deployments:
+            try:
+                container = docker_service.get_container(
+                    f"minicloud-deployment-{deployment.id}"
+                )
+                container.remove(force=True)
+            except NotFound:
+                pass
+    except DockerException as exc:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not remove the project's containers.",
+        ) from exc
 
     db.delete(project)
     db.commit()
