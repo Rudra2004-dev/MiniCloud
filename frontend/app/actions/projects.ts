@@ -65,3 +65,29 @@ export async function deleteProject(id: number): Promise<ProjectState> {
   revalidatePath("/projects");
   redirect("/projects");
 }
+
+export async function setDomain(
+  id: number,
+  _: ProjectState,
+  form: FormData,
+): Promise<ProjectState> {
+  const domain = String(form.get("domain")).trim().toLowerCase();
+
+  // An empty field removes the custom domain.
+  const response = await sendJson(`/projects/${Number(id)}/domain`, "PUT", {
+    domain: domain || null,
+  });
+
+  if (response.status === 409) {
+    return { error: "Another project already uses that domain." };
+  }
+  if (response.status === 422) {
+    return {
+      error: "Enter a domain like app.example.com. MiniCloud’s own addresses are reserved.",
+    };
+  }
+  if (!response.ok) return { error: "Could not save the domain. Try again." };
+
+  revalidatePath(`/projects/${Number(id)}`, "layout");
+  return { saved: true };
+}

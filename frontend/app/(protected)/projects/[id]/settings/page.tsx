@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { updateProject } from "@/app/actions/projects";
 import { DeleteProject } from "@/components/delete-project";
+import { DomainForm } from "@/components/domain-form";
 import { ProjectForm } from "@/components/project-form";
 import { getProject } from "@/lib/projects";
 
@@ -26,6 +27,11 @@ export default async function SettingsPage({
           name={project.name}
           description={project.description}
         />
+      </section>
+
+      <section className="border-t border-line pt-6">
+        <h2 className="mb-3 text-lg font-semibold">Custom domain</h2>
+        <DomainForm projectId={project.id} domain={project.custom_domain} />
       </section>
 
       <section className="border-t border-line pt-6">
