@@ -14,7 +14,7 @@ export function DeleteProject({ id }: { id: number }) {
     <form action={action} className="space-y-3">
       <label className="flex gap-2">
         <input type="checkbox" required />
-        Delete this project, its deployments and its running containers.
+            Delete this project, its deployments, containers and database data.
       </label>
       {state.error && (
         <p role="alert" className="text-danger">

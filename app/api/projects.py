@@ -14,6 +14,7 @@ from app.schemas.project import (
     ProjectRead,
     ProjectUpdate,
 )
+from app.services import database_service
 from app.services.docker_service import docker_service
 from app.services.routing import is_reserved_domain
 
@@ -131,6 +132,12 @@ def delete_project(
                 container.remove(force=True)
             except NotFound:
                 pass
+
+        for database in project.databases:
+            database_service.remove_database(database.id)
+
+        if project.databases:
+            database_service.remove_network(project.id)
     except DockerException as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
